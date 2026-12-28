@@ -70,6 +70,7 @@ public final class ConfigMigrator {
 
     private static YamlConfiguration copy(YamlConfiguration source) throws ConfigValidationException {
         YamlConfiguration copy = new YamlConfiguration();
+        copy.options().parseComments(true);
         try {
             copy.loadFromString(source.saveToString());
             return copy;

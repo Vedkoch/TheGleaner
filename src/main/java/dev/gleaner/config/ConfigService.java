@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.function.Function;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -21,19 +22,23 @@ public final class ConfigService {
     private static final String MESSAGES_VERSION_KEY = "messages-version";
     private static final List<ConfigMigration> NO_MIGRATIONS = List.of();
 
-    private final JavaPlugin plugin;
     private final Path dataFolder;
     private final Path configFile;
     private final Path messagesFile;
+    private final Function<String, InputStream> bundledResources;
 
     private GleanerConfig config;
     private Messages messages;
 
     public ConfigService(JavaPlugin plugin) {
-        this.plugin = plugin;
-        this.dataFolder = plugin.getDataFolder().toPath();
+        this(plugin.getDataFolder().toPath(), plugin::getResource);
+    }
+
+    ConfigService(Path dataFolder, Function<String, InputStream> bundledResources) {
+        this.dataFolder = dataFolder;
         this.configFile = dataFolder.resolve(CONFIG_FILE);
         this.messagesFile = dataFolder.resolve(MESSAGES_FILE);
+        this.bundledResources = bundledResources;
     }
 
     public void reload() throws ConfigValidationException, IOException {
@@ -84,27 +89,32 @@ public final class ConfigService {
     }
 
     private void ensureResource(String resourceName, Path target) throws IOException {
-        if (!Files.exists(target)) {
-            try {
-                plugin.saveResource(resourceName, false);
-            } catch (IllegalArgumentException e) {
-                throw new IOException("Bundled resource " + resourceName + " is missing", e);
-            }
+        if (Files.exists(target)) {
+            return;
+        }
+        InputStream bundled = bundledResources.apply(resourceName);
+        if (bundled == null) {
+            throw new IOException("Bundled resource " + resourceName + " is missing");
+        }
+        try (InputStream stream = bundled) {
+            Files.copy(stream, target);
         }
     }
 
     private YamlConfiguration loadBundled(String resourceName) throws IOException {
-        try (InputStream stream = plugin.getResource(resourceName)) {
-            if (stream == null) {
-                throw new IOException("Bundled resource " + resourceName + " is missing");
-            }
-            return loadYaml(new InputStreamReader(stream, StandardCharsets.UTF_8), resourceName);
+        InputStream stream = bundledResources.apply(resourceName);
+        if (stream == null) {
+            throw new IOException("Bundled resource " + resourceName + " is missing");
+        }
+        try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            return loadYaml(reader, resourceName);
         }
     }
 
     private YamlConfiguration loadUser(Path file) throws IOException, ConfigValidationException {
         try {
             YamlConfiguration yaml = new YamlConfiguration();
+            yaml.options().parseComments(true);
             yaml.load(file.toFile());
             return yaml;
         } catch (InvalidConfigurationException e) {
@@ -115,6 +125,7 @@ public final class ConfigService {
     private YamlConfiguration loadYaml(java.io.Reader reader, String name) throws IOException {
         try {
             YamlConfiguration yaml = new YamlConfiguration();
+            yaml.options().parseComments(true);
             yaml.load(reader);
             return yaml;
         } catch (InvalidConfigurationException e) {
@@ -123,9 +134,17 @@ public final class ConfigService {
     }
 
     private void backupAndSave(Path file, ConfigMigrator.Result result, String displayName) throws IOException {
-        Path backup = file.resolveSibling(displayName + ".v" + result.fromVersion() + ".bak");
-        Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+        Path backup = backupPath(file, displayName, result.fromVersion());
+        Files.copy(file, backup);
         saveAtomically(file, result.config());
+    }
+
+    static Path backupPath(Path file, String displayName, int fromVersion) {
+        Path backup = file.resolveSibling(displayName + ".v" + fromVersion + ".bak");
+        for (int suffix = 2; Files.exists(backup); suffix++) {
+            backup = file.resolveSibling(displayName + ".v" + fromVersion + "-" + suffix + ".bak");
+        }
+        return backup;
     }
 
     private void saveAtomically(Path file, YamlConfiguration yaml) throws IOException {

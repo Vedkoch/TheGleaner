@@ -10,6 +10,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -86,6 +87,68 @@ class DatabaseTest {
         } finally {
             database.close();
         }
+    }
+
+    @Test
+    void appliesOrderedSchemaMigrations() throws Exception {
+        Path file = tempDir.resolve("migrations.db");
+        Database database = new Database(file, LOGGER, 2, List.of(
+                SchemaMigration.to(1, "CREATE TABLE gleaner_test_items (id INTEGER PRIMARY KEY)"),
+                SchemaMigration.to(2, "ALTER TABLE gleaner_test_items ADD COLUMN label TEXT")));
+        try {
+            database.start().get(10, TimeUnit.SECONDS);
+
+            assertEquals("2", database.query(DatabaseTest::readSchemaVersion).get(10, TimeUnit.SECONDS));
+            int columns = database.query(connection -> {
+                try (Statement statement = connection.createStatement();
+                     ResultSet result = statement.executeQuery("PRAGMA table_info(gleaner_test_items)")) {
+                    int count = 0;
+                    while (result.next()) {
+                        count++;
+                    }
+                    return count;
+                }
+            }).get(10, TimeUnit.SECONDS);
+            assertEquals(2, columns);
+
+            DatabaseHealth health = database.health().get(10, TimeUnit.SECONDS);
+            assertTrue(health.healthy());
+            assertEquals(2, health.schemaVersion());
+        } finally {
+            database.close();
+        }
+    }
+
+    @Test
+    void failedMigrationRollsBackAndCanRetry() throws Exception {
+        Path file = tempDir.resolve("rollback.db");
+        Database broken = new Database(file, LOGGER, 2, List.of(
+                SchemaMigration.to(1, "CREATE TABLE gleaner_rollback (id INTEGER)"),
+                SchemaMigration.to(2, "NOT VALID SQL")));
+        try {
+            ExecutionException error = assertThrows(ExecutionException.class,
+                    () -> broken.start().get(10, TimeUnit.SECONDS));
+            assertTrue(error.getCause().getMessage() != null);
+        } finally {
+            broken.close();
+        }
+
+        Database healthy = new Database(file, LOGGER);
+        try {
+            healthy.start().get(10, TimeUnit.SECONDS);
+            assertTrue(healthy.health().get(10, TimeUnit.SECONDS).healthy());
+            assertEquals(0, healthy.query(connection -> {
+                try (Statement statement = connection.createStatement();
+                     ResultSet result = statement.executeQuery(
+                             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'gleaner_rollback'")) {
+                    return result.next() ? result.getInt(1) : -1;
+                }
+            }).get(10, TimeUnit.SECONDS));
+        } finally {
+            healthy.close();
+        }
+        assertThrows(IllegalArgumentException.class,
+                () -> new Database(file, LOGGER, 2, List.of(SchemaMigration.to(1))));
     }
 
     private static String readSchemaVersion(Connection connection) throws Exception {

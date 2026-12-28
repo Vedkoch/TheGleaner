@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -25,6 +26,9 @@ public final class Database implements AutoCloseable {
 
     public static final int SCHEMA_VERSION = 1;
     private static final String SCHEMA_VERSION_KEY = "schema_version";
+    private static final List<SchemaMigration> DEFAULT_MIGRATIONS = List.of(
+            // v1 is only the gleaner_meta table, created before the version can be read.
+            SchemaMigration.to(1));
 
     @FunctionalInterface
     public interface Work<T> {
@@ -35,11 +39,27 @@ public final class Database implements AutoCloseable {
     private final Logger logger;
     private final ExecutorService executor;
     private final CompletableFuture<Void> ready = new CompletableFuture<>();
+    private final int schemaVersion;
+    private final List<SchemaMigration> migrations;
     private Connection connection;
 
     public Database(Path file, Logger logger) {
+        this(file, logger, SCHEMA_VERSION, DEFAULT_MIGRATIONS);
+    }
+
+    Database(Path file, Logger logger, int schemaVersion, List<SchemaMigration> migrations) {
+        if (schemaVersion < 1 || migrations.size() != schemaVersion) {
+            throw new IllegalArgumentException("Expected one migration for each schema version up to " + schemaVersion);
+        }
+        for (int index = 0; index < migrations.size(); index++) {
+            if (migrations.get(index).version() != index + 1) {
+                throw new IllegalArgumentException("Schema migrations must be ordered from v1 without gaps");
+            }
+        }
         this.file = file.toAbsolutePath();
         this.logger = logger;
+        this.schemaVersion = schemaVersion;
+        this.migrations = List.copyOf(migrations);
         this.executor = Executors.newSingleThreadExecutor(task -> {
             Thread thread = new Thread(task, "gleaner-database");
             thread.setDaemon(true);
@@ -138,7 +158,7 @@ public final class Database implements AutoCloseable {
         }
     }
 
-    private static void migrate(Connection connection) throws SQLException {
+    private void migrate(Connection connection) throws SQLException {
         connection.setAutoCommit(false);
         try {
             try (Statement statement = connection.createStatement()) {
@@ -148,12 +168,19 @@ public final class Database implements AutoCloseable {
             }
 
             int current = readSchemaVersion(connection);
-            if (current > SCHEMA_VERSION) {
+            if (current > schemaVersion) {
                 throw new SQLException("Database schema v" + current
-                        + " is newer than supported v" + SCHEMA_VERSION + "; refusing to modify it");
+                        + " is newer than supported v" + schemaVersion + "; refusing to modify it");
             }
-            if (current < SCHEMA_VERSION) {
-                writeSchemaVersion(connection, SCHEMA_VERSION);
+            if (current < schemaVersion) {
+                for (int version = current + 1; version <= schemaVersion; version++) {
+                    try (Statement statement = connection.createStatement()) {
+                        for (String sql : migrations.get(version - 1).statements()) {
+                            statement.execute(sql);
+                        }
+                    }
+                }
+                writeSchemaVersion(connection, schemaVersion);
             }
             connection.commit();
         } catch (SQLException e) {
@@ -214,7 +241,7 @@ public final class Database implements AutoCloseable {
         }
         long size = Files.exists(file) ? Files.size(file) : 0L;
         long latency = elapsedMillis(started);
-        boolean healthy = schemaVersion == SCHEMA_VERSION;
+        boolean healthy = schemaVersion == this.schemaVersion;
         String detail = healthy ? "" : "unexpected schema version " + schemaVersion;
         return new DatabaseHealth(healthy, sqliteVersion, schemaVersion, journalMode, size, latency, detail);
     }

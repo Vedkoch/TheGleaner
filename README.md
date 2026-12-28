@@ -37,7 +37,7 @@ All commands are under `/gleaner`; there are no aliases. Every admin subcommand 
 
 ## Configuration
 
-`plugins/TheGleaner/config.yml` holds settings for all planned features so the layout does not change between milestones. Keys are validated at startup; a bad key is named in the log and the plugin stops. Missing keys are filled from defaults without overwriting your edits, and version migrations write a `.vN.bak` backup before saving.
+`plugins/TheGleaner/config.yml` holds settings for all planned features so the layout does not change between milestones. Keys are validated at startup; a bad key is named in the log and the plugin stops. Missing keys are filled from defaults without overwriting your edits. Comments are preserved when the plugin saves the file, and version migrations write a unique `.vN.bak` backup before saving so older backups are never overwritten.
 
 `plugins/TheGleaner/messages.yml` holds every player-facing string. MiniMessage formatting uses the quiet palette: moss `#7F8F5A`, parchment `#E6DCC3`, slate `#7C7F85`, ember `#B5643C`.
 
@@ -53,7 +53,7 @@ Conflict detection matches plugin names ignoring case, spaces, hyphens, and unde
 
 ## Database
 
-SQLite is provided by the Paper server. All database work runs off the main thread on a dedicated `gleaner-database` thread. The database uses WAL, `synchronous=FULL`, foreign keys, and a 5-second busy timeout. Schema version 1 creates `gleaner_meta`; newer schema versions are refused without modifying them. Later milestones add the remaining tables through versioned migrations.
+SQLite is provided by the Paper server. All database work runs off the main thread on a dedicated `gleaner-database` thread. The database uses WAL, `synchronous=FULL`, foreign keys, and a 5-second busy timeout. Schema version 1 creates `gleaner_meta`. Each later schema version is an ordered migration run in one transaction, a failed migration rolls back, and newer schema versions are refused without modifying them. Later milestones add the remaining tables through these migrations.
 
 ## Project layout
 

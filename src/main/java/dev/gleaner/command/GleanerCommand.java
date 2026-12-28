@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -16,11 +17,15 @@ import org.bukkit.command.TabCompleter;
 
 public final class GleanerCommand implements CommandExecutor, TabCompleter {
 
-    private final ConfigService configs;
+    private final Supplier<Messages> messages;
     private final Map<String, Subcommand> adminSubcommands;
 
     public GleanerCommand(ConfigService configs, List<Subcommand> adminSubcommands) {
-        this.configs = configs;
+        this(configs::messages, adminSubcommands);
+    }
+
+    GleanerCommand(Supplier<Messages> messages, List<Subcommand> adminSubcommands) {
+        this.messages = messages;
         Map<String, Subcommand> byName = new TreeMap<>();
         for (Subcommand subcommand : adminSubcommands) {
             byName.put(subcommand.name().toLowerCase(Locale.ROOT), subcommand);
@@ -30,7 +35,7 @@ public final class GleanerCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        Messages messages = configs.messages();
+        Messages messages = this.messages.get();
         if (args.length == 0 || (args.length == 1 && args[0].equalsIgnoreCase("admin"))) {
             sendHelp(sender);
             return true;
@@ -86,7 +91,7 @@ public final class GleanerCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendHelp(CommandSender sender) {
-        Messages messages = configs.messages();
+        Messages messages = this.messages.get();
         List<Subcommand> visible = new ArrayList<>();
         for (Subcommand subcommand : adminSubcommands.values()) {
             if (sender.hasPermission(subcommand.permission())) {
