@@ -1,0 +1,29 @@
+name: TheGleaner
+version: '${version}'
+main: dev.gleaner.GleanerPlugin
+api-version: '1.21.11'
+description: 'Turns entity lag into a world mechanic: dropped items sink into cairns, crowded mobs doze, and areas remember.'
+author: The Gleaner Authors
+website: https://papermc.io
+
+commands:
+  gleaner:
+    description: The Gleaner base command.
+    usage: /gleaner
+
+permissions:
+  gleaner.admin.doctor:
+    description: Inspect version, conflicts, disabled features, budget, and database health.
+    default: op
+  gleaner.admin.advise:
+    description: Read server configuration and suggest performance settings.
+    default: op
+  gleaner.admin.dryrun:
+    description: Show or change dry-run mode.
+    default: op
+  gleaner.admin.reload:
+    description: Reload The Gleaner configuration and messages.
+    default: op
+  gleaner.admin.debug:
+    description: Show or change debug logging for this session.
+    default: op

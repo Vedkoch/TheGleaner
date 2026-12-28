@@ -1,0 +1,91 @@
+# The Gleaner configuration.
+# Every key is validated at startup. A bad key is named in the log and the plugin stops.
+# Run /gleaner admin reload after editing. Keys are added by versioned migrations without
+# overwriting values you changed.
+
+config-version: 1
+
+general:
+  # Fresh installs start in dry run: intended actions are logged, nothing in the world changes.
+  # Turn it off with /gleaner admin dryrun off.
+  dry-run: true
+  # Total plugin work allowed per tick, in milliseconds.
+  tick-budget-ms: 2.0
+  # Extra diagnostic logging. Can be toggled for this session with /gleaner admin debug.
+  debug: false
+
+compat:
+  # Plugin names are matched ignoring case, spaces, hyphens, and underscores.
+  # A matching item clearer turns Gleaning off.
+  item-clearers:
+    - ClearLag
+    - ClearLagPlus
+    - UltraClearLag
+    - FixLag
+    - LagFixer
+  # A matching villager optimiser turns villager Slumber off.
+  villager-optimizers:
+    - VillagerLobotimizer
+    - VillagerOptimizer
+    - BubbleVillagers
+  # A matching mob stacker never disables Slumber; stacked mobs are simply left untouched.
+  mob-stackers:
+    - WildStacker
+    - RoseStacker
+
+load:
+  # Loaded chunks scored per server tick.
+  chunks-per-tick: 2
+  # A new mood must hold this long before it is recorded.
+  mood-hold-seconds: 30
+  weights:
+    item: 1.0
+    villager: 12.0
+    animal: 2.0
+    monster: 2.0
+    armor-stand: 3.0
+    item-frame: 1.5
+    minecart: 2.0
+    hopper: 2.0
+  thresholds:
+    stirring: 20.0
+    weary: 50.0
+    groaning: 90.0
+
+gleaning:
+  # In Weary or Groaning areas, deliberately dropped items are gathered after this age.
+  # In Quiet areas they are gathered only when they would otherwise despawn.
+  weary-age-seconds: 120
+  keep-days: 14
+  per-player-cap: 50
+  # Deliberately dropped items within this many blocks of a hopper are never gathered.
+  hopper-exclusion-radius: 4.0
+
+slumber:
+  # Vanilla allows at most two restocks per villager per game day.
+  restocks-per-day: 2
+  # Working hours in world time ticks (0 to 24000), start inclusive and end exclusive.
+  work-start-tick: 2000
+  work-end-tick: 9000
+  # Only these animal types can doze, and only above the pen density limit.
+  # Supported values: COW, PIG, MOOSHROOM.
+  animal-types:
+    - COW
+    - PIG
+    - MOOSHROOM
+  animal-density-limit: 8
+
+tending:
+  # Weary must last this long before a return to Quiet can record Tenders.
+  weary-hours-before-tending: 24
+  reward-cooldown-days: 7
+
+memory:
+  max-entries-per-region: 24
+  reveal-player-names: false
+
+signs:
+  # Whether signs and particles are shown to a player until they use /gleaner effects.
+  default-enabled: true
+  # Global cap on active display entities used by The Gleaner.
+  max-display-entities: 32

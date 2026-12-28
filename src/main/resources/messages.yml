@@ -1,0 +1,99 @@
+# The Gleaner messages.
+# MiniMessage formatting is allowed. Palette: moss #7F8F5A, parchment #E6DCC3,
+# slate #7C7F85, ember #B5643C. Keep the voice quiet and plain.
+# Keys are added by versioned migrations without overwriting your edits.
+
+messages-version: 1
+
+common:
+  no-permission: "<#B5643C>You do not have permission to do that.</#B5643C>"
+  unknown-subcommand: "<#7C7F85>Unknown subcommand. Use /gleaner for help.</#7C7F85>"
+  usage: "<#7C7F85>Usage: %usage%</#7C7F85>"
+  separator: ", "
+  none: "none"
+  "on": "on"
+  "off": "off"
+  save-failed: "<#B5643C>Could not save configuration: %error%</#B5643C>"
+
+command:
+  doctor:
+    description: "show version, conflicts, disabled features, budget, and database health"
+    usage: "/gleaner admin doctor"
+  advise:
+    description: "read server config and suggest conservative performance settings"
+    usage: "/gleaner admin advise"
+  dryrun:
+    description: "show or change dry-run mode"
+  reload:
+    description: "reload config.yml and messages.yml"
+    usage: "/gleaner admin reload"
+  debug:
+    description: "show or change debug logging until reload or restart"
+
+help:
+  header: "<#E6DCC3>The Gleaner</#E6DCC3>"
+  entry: "<#E6DCC3>/gleaner admin %command%</#E6DCC3> <#7C7F85>- %description%</#7C7F85>"
+  no-commands: "<#7C7F85>There are no commands available to you.</#7C7F85>"
+
+doctor:
+  header: "<#E6DCC3>The Gleaner doctor</#E6DCC3>"
+  version: "<#7C7F85>Version:</#7C7F85> <#E6DCC3>%plugin%</#E6DCC3> <#7C7F85>(API %api%) on</#7C7F85> <#E6DCC3>%server%</#E6DCC3> <#7C7F85>(%brand%)</#7C7F85>"
+  dryrun: "<#7C7F85>Dry run:</#7C7F85> <#E6DCC3>%state%</#E6DCC3>"
+  budget: "<#7C7F85>Tick budget:</#7C7F85> <#E6DCC3>%used% / %budget% ms</#E6DCC3> <#7C7F85>(%overruns% overruns)</#7C7F85>"
+  conflicts: "<#7C7F85>Conflicts:</#7C7F85> <#E6DCC3>%plugins%</#E6DCC3>"
+  conflicts-none: "<#7C7F85>Conflicts:</#7C7F85> <#7F8F5A>none</#7F8F5A>"
+  disabled: "<#7C7F85>Disabled features:</#7C7F85> <#B5643C>%features%</#B5643C>"
+  disabled-none: "<#7C7F85>Disabled features:</#7C7F85> <#7F8F5A>none</#7F8F5A>"
+  guard: "<#7C7F85>Mob stacking guard:</#7C7F85> <#E6DCC3>%plugins% (stacked mobs untouched)</#E6DCC3>"
+  guard-none: "<#7C7F85>Mob stacking guard:</#7C7F85> <#7F8F5A>no mob stacker detected</#7F8F5A>"
+  database: "<#7C7F85>Database:</#7C7F85> <#7F8F5A>healthy</#7F8F5A> <#E6DCC3>SQLite %version%, schema v%schema%, %journal%, %size% KB, %latency% ms</#E6DCC3>"
+  database-bad: "<#7C7F85>Database:</#7C7F85> <#B5643C>unhealthy: %error%</#B5643C>"
+  database-error-fallback: "unknown error"
+
+feature:
+  gleaning: "Gleaning"
+  villager-slumber: "villager Slumber"
+
+dryrun:
+  enabled: "<#7F8F5A>Dry run is on. No items or mobs will be changed.</#7F8F5A>"
+  disabled: "<#B5643C>Dry run is off. The Gleaner will act on the world.</#B5643C>"
+  usage: "/gleaner admin dryrun <on|off>"
+
+reload:
+  done: "<#7F8F5A>Configuration and messages reloaded.</#7F8F5A>"
+  failed: "<#B5643C>Reload failed; the previous configuration is still in use: %reason%</#B5643C>"
+
+debug:
+  "on": "<#7F8F5A>Debug logging is on until the next reload or restart.</#7F8F5A>"
+  "off": "<#7C7F85>Debug logging is off.</#7C7F85>"
+  usage: "/gleaner admin debug <on|off>"
+
+advise:
+  header: "<#E6DCC3>Server configuration advice</#E6DCC3>"
+  header-note: "<#7C7F85>Read only. No file was changed.</#7C7F85>"
+  spigot-missing: "<#B5643C>spigot.yml was not found; Spigot values are unknown.</#B5643C>"
+  spigot-invalid: "<#B5643C>spigot.yml could not be read; check its YAML syntax.</#B5643C>"
+  paper-missing: "<#B5643C>config/paper-world-defaults.yml was not found; Paper values are unknown.</#B5643C>"
+  paper-invalid: "<#B5643C>config/paper-world-defaults.yml could not be read; check its YAML syntax.</#B5643C>"
+  setting-missing: "<#7C7F85>  %path% was not found in %file%; no advice for it.</#7C7F85>"
+  item-merge-current: "<#7C7F85>Item merge radius (spigot.yml merge-radius.item):</#7C7F85> <#E6DCC3>%value% blocks</#E6DCC3>"
+  item-merge-low: "<#E6DCC3>  Consider 1.5 to 2.5 blocks to merge loose items sooner. Test farms before keeping it.</#E6DCC3>"
+  item-merge-ok: "<#7F8F5A>  This is already at or above 1.5 blocks.</#7F8F5A>"
+  item-despawn-current: "<#7C7F85>Item despawn (spigot.yml item-despawn-rate):</#7C7F85> <#E6DCC3>%ticks% ticks (%minutes% min)</#E6DCC3>"
+  item-despawn-lower: "<#E6DCC3>  Consider 4800 ticks (4 min) if players accept it. This still affects death and mob drops; The Gleaner only stores deliberate player drops.</#E6DCC3>"
+  item-despawn-ok: "<#7F8F5A>  This is already at or below the suggested range.</#7F8F5A>"
+  villager-poi-current: "<#7C7F85>Villager job-site check (Paper validatenearbypoi):</#7C7F85> <#E6DCC3>%value%</#E6DCC3>"
+  villager-poi-suggest: "<#E6DCC3>  Consider 20 ticks to reduce job-site checks. Watch trading halls and breeders for a full day first.</#E6DCC3>"
+  villager-poi-ok: "<#7F8F5A>  A non-vanilla tick rate is already set.</#7F8F5A>"
+  villager-sensor-current: "<#7C7F85>Villager secondary POI sensor (Paper secondarypoisensor):</#7C7F85> <#E6DCC3>%value%</#E6DCC3>"
+  villager-sensor-suggest: "<#E6DCC3>  Consider 60 to 80 ticks if your villager farms still keep up. Test with spark before keeping it.</#E6DCC3>"
+  villager-sensor-ok: "<#7F8F5A>  This is already above the default of 40.</#7F8F5A>"
+  footer: "<#7C7F85>World files such as world/paper-world.yml can override Paper defaults. Change one setting at a time and measure with spark.</#7C7F85>"
+
+console:
+  dry-run-on: "Dry run is on. No items or mobs will be changed. Turn it off with /gleaner admin dryrun off."
+  dry-run-off: "Dry run is off. The Gleaner will act on the world."
+  conflict-gleaning: "%plugins% detected; Gleaning is off to avoid double handling."
+  conflict-villager-slumber: "%plugins% detected; villager Slumber is off."
+  conflict-mob-stackers: "%plugins% detected; stacked mobs will not be touched."
+  database-failed: "Database failed to start: %error%. Disabling The Gleaner."
